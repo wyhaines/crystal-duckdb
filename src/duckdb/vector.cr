@@ -47,6 +47,13 @@ struct DuckDB::Vector
     end
   {% end %}
 
+  # Reads a non-NULL BIT as a BitArray, without building its text.
+  def bit_array(row : Int) : BitArray
+    check_value(row)
+    raise Exception.new("Cannot read bit_array from #{@type}") unless @type.bit?
+    @view.bits(row.to_i64)
+  end
+
   # Reads an owned scalar or recursive container through the result's reader tree.
   def value(row : Int) : DuckDB::Value
     check_row(row)

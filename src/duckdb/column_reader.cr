@@ -138,6 +138,11 @@ abstract class DuckDB::ColumnReader
         if reader.is_a?(MapColumnReader) && !@vector.null?(row)
           return reader.read_map(row, {{T.type_vars[0]}}, {{T.type_vars[1]}}, column_index)
         end
+      {% elsif T == BitArray %}
+        return @vector.bits(row) if @type.bit? && !@vector.null?(row)
+        if reader.is_a?(UnionColumnReader) && (member = reader.active(row))
+          return member.read_as(row, type, column_index)
+        end
       {% end %}
       value = read(row)
       {% if T == ::Time %}
@@ -323,8 +328,12 @@ class DuckDB::UnionColumnReader < DuckDB::ColumnReader
     @tag = VectorView.new(LibDuckDB.struct_vector_get_child(vector.handle, 0_u64))
   end
 
+  # The reader of the member this row holds, or nil when the UNION is NULL.
+  def active(row : Int64) : ColumnReader?
+    @children[@tag.get(row, UInt8)] unless @vector.null?(row) || @tag.null?(row)
+  end
+
   def read(row : Int64) : DuckDB::Value
-    return nil if @vector.null?(row) || @tag.null?(row)
-    @children[@tag.get(row, UInt8)].read(row)
+    active(row).try &.read(row)
   end
 end

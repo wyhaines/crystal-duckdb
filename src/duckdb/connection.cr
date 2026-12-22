@@ -144,6 +144,15 @@ class DuckDB::Connection < DB::Connection
     "duckdb"
   end
 
+  def server_name : String?
+    "DuckDB"
+  end
+
+  # DuckDB runs in this process, so this is the version of the linked library.
+  def server_version : String?
+    DuckDB.engine_version
+  end
+
   def build_unprepared_statement(query) : UnpreparedStatement
     UnpreparedStatement.new(self, query)
   end

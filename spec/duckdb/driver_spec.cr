@@ -18,6 +18,15 @@ describe Driver do
     end
   end
 
+  it "reports the linked engine and its version" do
+    with_cnn do |cnn|
+      version = cnn.scalar("SELECT version()")
+      DuckDB.engine_version.should eq(version)
+      cnn.server_name.should eq("DuckDB")
+      cnn.server_version.should eq(version)
+    end
+  end
+
   describe "DuckDB configuration" do
     it "should accept duckdb configuration params" do
       ["nulls_first", "nulls_last"].each do |value|

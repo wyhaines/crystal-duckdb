@@ -263,6 +263,8 @@ typedef struct { int64_t count; } spec_temporal;
 typedef struct { void *data; uint64_t size; uint8_t is_negative; } spec_bignum;
 VALUE_WRAPPER(duckdb_create_uuid, spec_uhugeint)
 VALUE_WRAPPER(duckdb_create_bignum, spec_bignum)
+typedef struct { void *data; uint64_t size; } spec_bit;
+VALUE_WRAPPER(duckdb_create_bit, spec_bit)
 VALUE_WRAPPER(duckdb_create_time_ns, spec_temporal)
 VALUE_WRAPPER(duckdb_create_time_tz_value, spec_temporal)
 VALUE_WRAPPER(duckdb_create_timestamp_s, spec_temporal)

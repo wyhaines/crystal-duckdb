@@ -175,6 +175,11 @@ module DuckDB
       nanos : Int64
     end
 
+    struct Bit
+      data : UInt8*
+      size : Idx
+    end
+
     struct BigNum
       data : UInt8*
       size : Idx
@@ -230,6 +235,9 @@ module DuckDB
     fun destroy_instance_cache = duckdb_destroy_instance_cache(instance_cache : InstanceCache*) : Void
 
     # # NOTE: ARROW FUNCTIONS NOT IMPLEMENTED
+
+    # The version of the linked library, such as "v1.5.6".
+    fun library_version = duckdb_library_version : LibC::Char*
 
     # Opens a database file at the given path (nullptr for in-memory). Returns State::Success on success, or State::Error on
     # failure. [OUT: Database]
@@ -348,6 +356,7 @@ module DuckDB
     fun create_timestamp_ns = duckdb_create_timestamp_ns(value : TimestampNS) : Value
     fun create_timestamp_tz = duckdb_create_timestamp_tz(value : Timestamp) : Value
     fun create_bignum = duckdb_create_bignum(value : BigNum) : Value
+    fun create_bit = duckdb_create_bit(value : Bit) : Value
     fun append_value = duckdb_append_value(appender : Appender, value : Value) : State
     fun destroy_value = duckdb_destroy_value(value : Value*) : Void
 
@@ -468,6 +477,7 @@ module DuckDB
     fun append_varchar_length = duckdb_append_varchar_length(appender : Appender, val : LibC::Char*, length : Idx) : State
     fun append_blob = duckdb_append_blob(appender : Appender, data : Void*, length : Idx) : State
     fun append_null = duckdb_append_null(appender : Appender) : State
+    fun append_default = duckdb_append_default(appender : Appender) : State
 
     fun appender_flush = duckdb_appender_flush(appender : Appender) : State
     fun appender_close = duckdb_appender_close(appender : Appender) : State

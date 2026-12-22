@@ -212,6 +212,8 @@ class DuckDB::ValueBuilder
         own_type(LibDuckDB.create_logical_type(LibDuckDB::Type::TIME_TZ))
       {% elsif T == DuckDB::BigNum %}
         own_type(LibDuckDB.create_logical_type(LibDuckDB::Type::BIGNUM))
+      {% elsif T == BitArray %}
+        own_type(LibDuckDB.create_logical_type(LibDuckDB::Type::BIT))
       {% else %}
         NULL_TYPE
       {% end %}
@@ -418,6 +420,11 @@ class DuckDB::ValueBuilder
     bytes = value.bytes[3..]
     bytes.map! { |byte| ~byte } if value.negative?
     LibDuckDB.create_bignum(LibDuckDB::BigNum.new(data: bytes.to_unsafe, size: bytes.size.to_u64, is_negative: value.negative? ? 1_u8 : 0_u8))
+  end
+
+  def self.scalar(value : BitArray) : LibDuckDB::Value
+    bytes = Bits.write(value)
+    LibDuckDB.create_bit(LibDuckDB::Bit.new(data: bytes.to_unsafe, size: bytes.size.to_u64))
   end
 
   def self.scalar(value : TimeOfDay) : LibDuckDB::Value

@@ -249,6 +249,23 @@ class DuckDB::Appender
     append_owned_value(LibDuckDB.create_bignum(native))
   end
 
+  # Appends a BIT, which has at least one bit.
+  def <<(value : BitArray)
+    append_owned_value(ValueBuilder.scalar(value))
+  end
+
+  # Appends the column's default, or NULL when it has none. DuckDB works a
+  # default out once, when the appender opens: with now() every row gets that
+  # moment. It raises for a default that must differ from row to row, such as
+  # a sequence's next value or random().
+  def append_default
+    to_unsafe
+    raise Exception.new("No appender column at index #{@column_index}") if @column_index >= @columns.size
+    start_native_row
+    check LibDuckDB.append_default(self), "DEFAULT"
+    self
+  end
+
   # Appends a local time with its UTC offset, at microsecond precision.
   def <<(value : TimeTZ)
     append_owned_value(LibDuckDB.create_time_tz_value(value))

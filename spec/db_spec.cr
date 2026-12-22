@@ -71,6 +71,8 @@ DB::DriverSpecs(DuckDB::Any).run do |ctx|
   ary = UInt8[0x44, 0x75, 0x63, 0x6b, 0x44, 0x42]
   sample_value Bytes.new(ary.to_unsafe, ary.size), "BLOB", "'DuckDB'" # , type_safe_value: false
 
+  sample_value BitArray.new(3) { |index| index != 1 }, "BIT", "'101'", type_safe_value: false
+
   binding_syntax do |index|
     "?"
   end

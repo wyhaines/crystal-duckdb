@@ -173,6 +173,10 @@ class DuckDB::Statement < DB::Statement
     bind_owned_value(index, ValueBuilder.scalar(value))
   end
 
+  private def bind_arg(index, value : BitArray)
+    bind_owned_value(index, ValueBuilder.scalar(value))
+  end
+
   private def bind_arg(index, value : TimeTZ)
     bind_owned_value(index, ValueBuilder.scalar(value))
   end
@@ -299,11 +303,11 @@ module DuckDB::ParameterLog
         values << convert(arg[{{index}}])
       {% end %}
       ::Log::Metadata::Value.new(values)
-    {% elsif T < Enumerable && !(T < Range) %}
+    {% elsif T < Enumerable && !(T < Range) && T != BitArray %}
       values = [] of ::Log::Metadata::Value
       arg.each { |value| values << convert(value) }
       ::Log::Metadata::Value.new(values)
-    {% elsif T == Int128 || T == UInt128 %}
+    {% elsif T == Int128 || T == UInt128 || T == BitArray %}
       ::Log::Metadata::Value.new(arg.to_s)
     {% else %}
       DB::MetadataValueConverter.arg_to_log(arg)

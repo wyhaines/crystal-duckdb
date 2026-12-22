@@ -3,6 +3,7 @@ require "uuid"
 require "./duckdb/appender"
 require "./duckdb/appender_nested"
 require "./duckdb/big_num"
+require "./duckdb/bits"
 require "./duckdb/string_cache"
 require "./duckdb/column_reader"
 require "./duckdb/chunk_view"
@@ -50,5 +51,5 @@ module DuckDB
   alias Value = Scalar | Array(Value) | Hash(String, Value) | Hash(Value, Value)
   # Scalar convenience union used by crystal-db's shared specs. Query/exec
   # accept generic arguments, including containers, without requiring this alias.
-  alias Any = Scalar | ::Time
+  alias Any = Scalar | ::Time | BitArray
 end

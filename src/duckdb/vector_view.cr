@@ -43,6 +43,11 @@ struct DuckDB::VectorView
     String.new(bytes, length)
   end
 
+  def bits(row : Int64) : BitArray
+    bytes, length = string_data(row)
+    Bits.read(bytes, length.to_i)
+  end
+
   def blob(row : Int64) : Bytes
     bytes, length = string_data(row)
     Bytes.new(length.to_i).tap { |copy| copy.copy_from(bytes, length) }
