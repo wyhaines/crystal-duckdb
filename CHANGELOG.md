@@ -2,10 +2,15 @@
 
 All notable changes to this shard are documented here, following [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [0.4.0] - Unreleased
+
+The original project released its own, different 0.3.0 on 2026-12-22, so this fork moves on to 0.4.0. Everything here is new since this fork's 0.3.0.
 
 ### Added
 
+- BIT as `BitArray`: `read(BitArray)`, also nullable and inside LIST, STRUCT, MAP and UNION values, `Vector#bit_array`, parameters, Appender values and nested leaves. Untyped reads still return a string of `0` and `1`. An empty `BitArray` raises, because DuckDB has no BIT without bits.
+- `Appender#append_default` appends the column's default, or NULL if it has none. DuckDB works a default out once, when the appender opens, so `now()` gives every row that moment; `nextval` and `random()` raise.
+- `DuckDB.engine_version`, `Connection#server_version` and `Connection#server_name`.
 - macOS arm64 CI for DuckDB 1.5.6 and 2.0.0 with the latest Crystal, including the README programs and the four-worker execution-context specs. `scripts/ci-local.sh` and `scripts/check-readme.sh` run on macOS: they verify the pinned official archive and find `libduckdb.dylib` through an rpath, because SIP strips `DYLD_*` variables.
 - `Appender#append_columns(*columns)` loads column-oriented data: one `Indexable` per destination column, equal lengths, `nil` for NULL. Element types must be writable exactly; column count, lengths and element types are checked before anything is appended.
 - Nested parameters and Appender values: `Array`, `Slice` and `StaticArray` as LIST or fixed ARRAY, `NamedTuple` and String-keyed `Hash` as STRUCT, `Hash` as MAP, and UNION when exactly one member's type matches, with NULLs at any level. Children are built to the destination's types; without one (`SELECT ?`), types are inferred from the Crystal value. Values read from these columns can be written back.
@@ -17,6 +22,7 @@ All notable changes to this shard are documented here, following [Keep a Changel
 
 ### Changed
 
+- **Breaking for some callers:** `DuckDB::Any`, the union of scalar parameters, now includes `BitArray`. An exhaustive `case ... in` over it needs a branch more.
 - The Appender buffers rows in a DuckDB data chunk and submits it with `duckdb_append_data_chunk`. Values that match their column, or widen into it without loss, are written directly; everything else still uses DuckDB's conversion, with row order, errors at `<<`, and flush/discard behaviour unchanged. On a loaded laptop, 500,000-row appends went from 14–16 to 23–24 M rows/s for BIGINT and from 5–7 to 20–26 M rows/s for DECIMAL(18,3).
 - On DuckDB 2.0, the Appender writes sub-microsecond TZ Timestamps exactly into TIMESTAMP_TZ_NS columns (previously they raised).
 - **Breaking:** binding a `Decimal`, `Timestamp` or `TimeOfDay` raises when the parameter's type would discard digits, matching the Appender. Previously DuckDB's cast rounded or truncated. UTC `Time` still uses DuckDB's cast.
@@ -93,6 +99,6 @@ All notable changes to this shard are documented here, following [Keep a Changel
 
 The last upstream release covered DuckDB 0.9.x–1.3.x and crystal-db 0.13. See the [upstream release](https://github.com/amauryt/crystal-duckdb/releases/tag/v0.2.5) and [upstream history](https://github.com/amauryt/crystal-duckdb/commits/master/).
 
-[Unreleased]: https://github.com/wyhaines/crystal-duckdb/compare/v0.3.0...HEAD
+[0.4.0]: https://github.com/wyhaines/crystal-duckdb/compare/v0.3.0...HEAD
 [0.3.0]: https://github.com/wyhaines/crystal-duckdb/compare/1adee51...v0.3.0
 [0.2.5]: https://github.com/amauryt/crystal-duckdb/releases/tag/v0.2.5

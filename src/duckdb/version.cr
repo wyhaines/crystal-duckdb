@@ -1,5 +1,5 @@
 module DuckDB
-  VERSION = "0.3.0"
+  VERSION = "0.4.0"
 
   # Version of the linked DuckDB library, such as "v1.5.6".
   def self.engine_version : String

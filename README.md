@@ -6,7 +6,7 @@ A [crystal-db](https://github.com/crystal-lang/crystal-db) driver for [DuckDB](h
 
 ## Project status
 
-This is an actively maintained fork of [amauryt/crystal-duckdb](https://github.com/amauryt/crystal-duckdb), where upstream development has been quiet since July 2025. Release 0.3.0 replaces scalar C API reads with chunk and vector reads, adds optional streaming, and returns exact scalar and nested values. It has breaking changes; see [CHANGELOG.md](CHANGELOG.md) before upgrading.
+This is an actively maintained fork of [amauryt/crystal-duckdb](https://github.com/amauryt/crystal-duckdb). The two have developed separately since July 2025, and each calls a version 0.3.0: compare commits, not version numbers. This fork continues with 0.4.0. Since 0.3.0 it reads results in chunks, streams them on request, and returns exact scalar and nested values. That release has breaking changes; see [CHANGELOG.md](CHANGELOG.md) before upgrading.
 
 ## Compatibility
 
@@ -20,6 +20,7 @@ Historical shard/engine compatibility:
 
 | Shard release | DuckDB engine | Notes |
 | --- | --- | --- |
+| 0.4.0 | 1.5.x, 2.0.x | Nested parameters, bulk appends, `BitArray`, `append_default`, engine version. |
 | 0.3.0 | 1.5.x, 2.0.x | Exact types, chunk reads, streaming; breaking API changes. |
 | 0.2.5 | 0.9.x–1.3.x | Storage compatibility. Updated crystal-db to 0.13. |
 | 0.2.4 | 0.9.x–0.10.x | Storage incompatibility. Updated crystal-db to 0.12. |
@@ -72,10 +73,10 @@ Add this dependency to `shard.yml`, then run `shards install`:
 dependencies:
   duckdb:
     github: wyhaines/crystal-duckdb
-    version: ~> 0.3.0
+    version: ~> 0.4.0
 ```
 
-The shard name remains `duckdb`. Existing users switch forks by changing only the `github:` line; keep the dependency name and `require "duckdb"`. Update an older version constraint to the one above when upgrading to 0.3.0.
+The shard name remains `duckdb`. Existing users switch forks by changing only the `github:` line; keep the dependency name and `require "duckdb"`. Update an older version constraint to the one above when upgrading.
 
 ## Usage
 
@@ -100,6 +101,8 @@ DB.connect DuckDB::IN_MEMORY do |cnn|
   end
 end
 ```
+
+`DuckDB.engine_version` is the version of the linked DuckDB library, such as `v1.5.6`. `Connection#server_version` returns the same, and `Connection#server_name` returns `DuckDB`.
 
 Bind values with `?` placeholders. Each execution requires exactly the statement's argument count and clears previous bindings. Unprepared queries accept no bound arguments. `exec` returns an affected-row count and `last_insert_id = 0`; use SQL `RETURNING` to obtain generated IDs.
 
@@ -245,7 +248,23 @@ DB.connect DuckDB::IN_MEMORY do |db|
 end
 ```
 
-The Appender accepts all scalar `DuckDB::Any` values: NULL, booleans, signed/unsigned integers through 128 bits, floats, strings, bytes, UUID, Decimal, BigNum, Date, TimeOfDay, TimeTZ, Timestamp, Interval, and UTC `Time`, plus nested arrays, hashes and named tuples (see [Nested parameters and Appender values](#nested-parameters-and-appender-values)). BIT uses a string of bits.
+The Appender accepts all scalar `DuckDB::Any` values: NULL, booleans, signed/unsigned integers through 128 bits, floats, strings, bytes, UUID, Decimal, BigNum, Date, TimeOfDay, TimeTZ, Timestamp, Interval, `BitArray`, and UTC `Time`, plus nested arrays, hashes and named tuples (see [Nested parameters and Appender values](#nested-parameters-and-appender-values)). BIT takes a `BitArray` or a string of bits.
+
+`append_default` appends the column's default, or NULL if it has none. DuckDB works defaults out once, when the appender opens, so a `DEFAULT now()` gives every row that moment; append `Time.utc` yourself if each row needs its own. A default that must differ from row to row, such as `nextval('ids')` or `random()`, raises.
+
+```crystal
+require "duckdb"
+
+DB.connect DuckDB::IN_MEMORY do |db|
+  cnn = db.as(DuckDB::Connection)
+  cnn.exec "CREATE TABLE visits (id INTEGER, status VARCHAR DEFAULT 'open')"
+  cnn.appender("visits") do |appender|
+    appender.row { |row| row << 1 << "closed" }
+    appender.row { |row| (row << 2).append_default }
+  end
+  puts cnn.scalar("SELECT status FROM visits WHERE id = 2") # => open
+end
+```
 
 Rows are buffered in a DuckDB data chunk and handed over 2,048 at a time with `duckdb_append_data_chunk`. A value whose Crystal type matches its column, or widens into it without loss (an `Int32` into BIGINT, say), is written straight into the chunk. Anything else (casts, ENUM columns, narrowing integers, TimeTZ, BigNum) still goes through DuckDB's own conversion. Row order is preserved, and a conversion error is still raised by the `<<` that supplied the value.
 
@@ -343,6 +362,8 @@ Prepared parameters use the types DuckDB reported when the statement was prepare
 ### Typed reads
 
 `rs.read(T)` supports each scalar above and nilable forms. `read(String)` also formats Decimal, UUID, temporal wrappers, Interval, and BigNum; ENUM and BIT already return strings. It does not stringify arbitrary containers or widen numeric types.
+
+`read(BitArray)` reads a BIT without building its text, also inside containers (`read(Array(BitArray?))`), which is faster and takes less memory than the string. The chunk API has `vector.bit_array(row)`.
 
 `read(Time)` converts DATE to UTC midnight and all timestamp variants to a UTC instant. For a scalar query, use `.as(DuckDB::Timestamp).to_time` (or the Date equivalent). Typed LIST/ARRAY reads use `read(Array(T))`; STRUCT uses `read(Hash(String, T))`; MAP uses `read(Hash(K, V))`. These conversions recurse, including nullable elements and String/Time conversions; integer widths must match SQL.
 
